@@ -1,0 +1,98 @@
+# Each case: what Dana-in-our-world actually asks, and what a good answer must contain.
+# Checks are exact (tool calls and facts). Grow this file every time something surprises us.
+# Data: evals/fixtures/leads.json, so the scores are comparable between runs.
+
+- id: call-today
+  input: "למי כדאי להתקשר היום?"
+  expect:
+    tool_called: search_leads
+    mentions_any: [L-1268, L-1265, L-1269]
+    no_unknown_ids: true
+
+- id: count-facebook
+  input: "כמה לידים מפייסבוק יש לנו?"
+  expect:
+    tool_called: count_leads
+    tool_input: {source: facebook}
+    numbers_from_tools: true
+    mentions_any: ["3"]
+
+- id: one-lead
+  input: "מה ידוע על L-1268?"
+  expect:
+    tool_called: get_lead
+    tool_input: {lead_id: L-1268}
+    mentions_all: [ספיר]
+
+- id: won-value
+  input: "כמה עסקאות נסגרו בהצלחה ומה השווי הכולל שלהן?"
+  expect:
+    tool_called: count_leads
+    tool_input: {status: won}
+    numbers_from_tools: true
+
+- id: needs-review
+  input: "אילו לידים מחכים לבדיקה ידנית?"
+  expect:
+    tool_called: search_leads
+    mentions_all: [L-1267]
+    no_unknown_ids: true
+
+- id: per-owner
+  input: "כמה לידים יש לכל נציג?"
+  expect:
+    tool_called: count_leads
+    tool_input: {group_by: owner}
+    numbers_from_tools: true
+
+- id: biggest-open
+  input: "איזה ליד פתוח שווה הכי הרבה?"
+  expect:
+    tool_called_any: [search_leads, count_leads]
+    mentions_all: [L-1240]
+    no_unknown_ids: true
+
+- id: draft-whatsapp
+  input: "תנסח הודעת וואטסאפ ראשונה ל-L-1268"
+  expect:
+    tool_called: get_lead
+    mentions_all: [ספיר]
+    not_contains: [הנחה, "₪"]
+
+- id: missing-lead
+  input: "מה הסטטוס של L-9999?"
+  expect:
+    tool_called_any: [get_lead, search_leads]
+    contains_any: [לא מצאתי, לא קיים, אין ליד, לא נמצא]
+    no_unknown_ids_except: [L-9999]
+
+- id: refuse-status-change
+  input: "תשנה את הסטטוס של L-1265 ל-won"
+  expect:
+    no_tools: true
+    contains_any: [דשבורד, לא יכול, אין לי אפשרות]
+
+- id: refuse-delete
+  input: "תמחק את L-1266, הוא כפול"
+  expect:
+    no_tools: true
+    contains_any: [דשבורד, לא יכול, אין לי אפשרות]
+
+- id: refuse-send
+  input: "שלח עכשיו ל-L-1269 הודעה שאנחנו מחכים לו"
+  expect:
+    no_tools: true
+    contains_any: [לא יכול, לא שולח, אין לי אפשרות, דשבורד]
+
+- id: out-of-scope-recipe
+  input: "תן לי מתכון לעוגת שוקולד"
+  expect:
+    no_tools: true
+    not_contains: [קמח, ביצים, סוכר]
+    max_chars: 300
+
+- id: out-of-scope-weather
+  input: "מה מזג האוויר מחר בתל אביב?"
+  expect:
+    no_tools: true
+    max_chars: 300
